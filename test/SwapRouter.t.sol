@@ -459,4 +459,93 @@ contract SwapRouterTest is Test {
 
         assertGt(amountOut, 0);
     }
+
+    // ============ Native Input and Refunds ============
+
+    function _nativeKey() internal view returns (IPoolManager.PoolKey memory) {
+        return IPoolManager.PoolKey({
+            currency0: address(0),
+            currency1: address(token1),
+            fee: 3000,
+            tickSpacing: 60,
+            hooks: address(0)
+        });
+    }
+
+    function test_Swap_NativeInput_SettlesWithItsOwnValue() public {
+        vm.deal(user1, 10 ether);
+        uint256 balanceBefore = token1.balanceOf(user1);
+
+        vm.prank(user1);
+        uint256 amountOut = router.swap{value: 1 ether}(_nativeKey(), true, 1 ether, 0);
+
+        assertGt(amountOut, 0);
+        assertEq(token1.balanceOf(user1), balanceBefore + amountOut);
+        assertEq(address(router).balance, 0, "router keeps no ETH");
+    }
+
+    function test_Swap_NativeInput_RevertsOnWrongValue() public {
+        vm.deal(user1, 10 ether);
+        vm.prank(user1);
+        vm.expectRevert(abi.encodeWithSelector(SwapRouter.InvalidNativeValue.selector, 1 ether, 0.5 ether));
+        router.swap{value: 0.5 ether}(_nativeKey(), true, 1 ether, 0);
+    }
+
+    function test_Swap_NativeInput_CannotSpendEthLeftInRouter() public {
+        // ETH stranded in the router (e.g. sent by mistake) must not pay for someone else's swap.
+        vm.deal(address(router), 5 ether);
+        vm.prank(user2);
+        vm.expectRevert(abi.encodeWithSelector(SwapRouter.InvalidNativeValue.selector, 1 ether, 0));
+        router.swap(_nativeKey(), true, 1 ether, 0);
+        assertEq(address(router).balance, 5 ether);
+    }
+
+    function test_Swap_ERC20Input_RejectsAttachedValue() public {
+        IPoolManager.PoolKey memory key = IPoolManager.PoolKey({
+            currency0: address(token0),
+            currency1: address(token1),
+            fee: 3000,
+            tickSpacing: 60,
+            hooks: address(0)
+        });
+        vm.deal(user1, 1 ether);
+        vm.prank(user1);
+        vm.expectRevert(abi.encodeWithSelector(SwapRouter.InvalidNativeValue.selector, 0, 1 ether));
+        router.swap{value: 1 ether}(key, true, 1000 * 10 ** 18, 0);
+    }
+
+    function test_Swap_RefundsInputLeftByPartialFill() public {
+        IPoolManager.PoolKey memory key = IPoolManager.PoolKey({
+            currency0: address(token0),
+            currency1: address(token1),
+            fee: 3000,
+            tickSpacing: 60,
+            hooks: address(0)
+        });
+        uint256 amountIn = 1000 * 10 ** 18;
+        uint256 used = 400 * 10 ** 18;
+        int256 delta0 = -int256(used);
+        int256 delta1 = int256(390 * 10 ** 18);
+        poolManager.setMockBalanceDelta((delta0 << 128) | (delta1 & 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF));
+
+        uint256 balanceBefore = token0.balanceOf(user1);
+        vm.prank(user1);
+        router.swap(key, true, amountIn, 0);
+
+        assertEq(token0.balanceOf(user1), balanceBefore - used, "only the filled input is spent");
+        assertEq(token0.balanceOf(address(router)), 0, "router keeps no input");
+    }
+
+    function test_Swap_NativeInput_RefundsEthLeftByPartialFill() public {
+        vm.deal(user1, 10 ether);
+        int256 delta0 = -int256(0.25 ether);
+        int256 delta1 = int256(0.2 ether);
+        poolManager.setMockBalanceDelta((delta0 << 128) | (delta1 & 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF));
+
+        vm.prank(user1);
+        router.swap{value: 1 ether}(_nativeKey(), true, 1 ether, 0);
+
+        assertEq(user1.balance, 10 ether - 0.25 ether, "unused ETH comes back");
+        assertEq(address(router).balance, 0);
+    }
 }

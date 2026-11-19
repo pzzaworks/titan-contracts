@@ -35,6 +35,7 @@ contract SwapRouter is Ownable, ReentrancyGuard {
     error InsufficientOutput(uint256 amountOut, uint256 minAmountOut);
     error OnlyPoolManager();
     error InvalidRecipient();
+    error InvalidNativeValue(uint256 expected, uint256 received);
 
     /// @notice Emitted when tokens are swept
     event TokensSwept(address indexed token, address indexed to, uint256 amount);
@@ -73,7 +74,12 @@ contract SwapRouter is Ownable, ReentrancyGuard {
 
         // Transfer tokens from sender using SafeERC20
         address tokenIn = zeroForOne ? key.currency0 : key.currency1;
-        if (tokenIn != address(0)) {
+        // Native input is paid with exactly this call's value; ERC20 input carries none. Without this
+        // check a native swap would settle from ETH already sitting in the router.
+        if (tokenIn == address(0)) {
+            if (msg.value != amountIn) revert InvalidNativeValue(amountIn, msg.value);
+        } else {
+            if (msg.value != 0) revert InvalidNativeValue(0, msg.value);
             IERC20(tokenIn).safeTransferFrom(msg.sender, address(this), amountIn);
         }
 
@@ -93,15 +99,27 @@ contract SwapRouter is Ownable, ReentrancyGuard {
 
         // Execute swap through unlock
         bytes memory result = poolManager.unlock(data);
-        amountOut = abi.decode(result, (uint256));
+        uint256 amountInUsed;
+        (amountOut, amountInUsed) = abi.decode(result, (uint256, uint256));
 
         if (amountOut < minAmountOut) {
             revert InsufficientOutput(amountOut, minAmountOut);
         }
 
+        // A partial fill (liquidity ran out before the price limit) leaves input unused: return it
+        // rather than leaving it in the router for the next caller or a sweep.
+        if (amountInUsed < amountIn) {
+            uint256 unused = amountIn - amountInUsed;
+            if (tokenIn == address(0)) {
+                Address.sendValue(payable(msg.sender), unused);
+            } else {
+                IERC20(tokenIn).safeTransfer(msg.sender, unused);
+            }
+        }
+
         // Emit swap event
         address tokenOut = zeroForOne ? key.currency1 : key.currency0;
-        emit SwapExecuted(msg.sender, tokenIn, tokenOut, amountIn, amountOut);
+        emit SwapExecuted(msg.sender, tokenIn, tokenOut, amountInUsed, amountOut);
     }
 
     /**
@@ -127,6 +145,7 @@ contract SwapRouter is Ownable, ReentrancyGuard {
         // Positive delta = caller receives from pool (TAKE)
         // Negative delta = caller owes to pool (SETTLE)
         uint256 amountOut = 0;
+        uint256 amountInUsed = 0;
 
         // Handle token0 delta
         if (delta0 > 0) {
@@ -140,6 +159,7 @@ contract SwapRouter is Ownable, ReentrancyGuard {
         } else if (delta0 < 0) {
             // We owe pool token0 - settle it
             uint256 amt0 = uint256(int256(-delta0));
+            if (cbData.params.zeroForOne) amountInUsed = amt0;
             if (token0 != address(0)) {
                 poolManager.sync(token0);
                 IERC20(token0).safeTransfer(address(poolManager), amt0);
@@ -161,6 +181,7 @@ contract SwapRouter is Ownable, ReentrancyGuard {
         } else if (delta1 < 0) {
             // We owe pool token1 - settle it
             uint256 amt1 = uint256(int256(-delta1));
+            if (!cbData.params.zeroForOne) amountInUsed = amt1;
             if (token1 != address(0)) {
                 poolManager.sync(token1);
                 IERC20(token1).safeTransfer(address(poolManager), amt1);
@@ -170,7 +191,7 @@ contract SwapRouter is Ownable, ReentrancyGuard {
             }
         }
 
-        return abi.encode(amountOut);
+        return abi.encode(amountOut, amountInUsed);
     }
 
     /**

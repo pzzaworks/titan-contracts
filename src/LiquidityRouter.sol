@@ -86,6 +86,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
     error InsufficientLiquidity();
     error SlippageExceeded();
     error PoolNotInitialized();
+    error InvalidNativeValue(uint256 expected, uint256 received);
 
     event PoolInitialized(address indexed token0, address indexed token1, uint24 fee, int24 tick);
     event LiquidityAdded(
@@ -156,6 +157,13 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         if (params.amount0Desired == 0 && params.amount1Desired == 0) revert InvalidAmounts();
         if (params.recipient == address(0)) revert InvalidRecipient();
 
+        // Native currency (always currency0 when present) is paid with exactly this call's value.
+        // Without the check a native add would settle from ETH already sitting in the router.
+        uint256 nativeDesired = params.token0 == address(0)
+            ? params.amount0Desired
+            : (params.token1 == address(0) ? params.amount1Desired : 0);
+        if (msg.value != nativeDesired) revert InvalidNativeValue(nativeDesired, msg.value);
+
         // Transfer tokens from sender
         if (params.token0 != address(0) && params.amount0Desired > 0) {
             IERC20(params.token0).safeTransferFrom(msg.sender, address(this), params.amount0Desired);
@@ -179,6 +187,10 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         if (amount0 < params.amount0Min || amount1 < params.amount1Min) {
             revert SlippageExceeded();
         }
+
+        // Whatever the position did not take goes back to the payer, native or ERC20
+        _refund(params.token0, params.amount0Desired - amount0);
+        _refund(params.token1, params.amount1Desired - amount1);
 
         // Store position
         bytes32 poolId = _getPoolId(params.token0, params.token1, params.fee, params.tickSpacing);
@@ -344,6 +356,8 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         // Settle token0 if we owe (negative delta = we owe)
         if (delta0 < 0) {
             amount0Used = uint256(int256(-delta0));
+            // Never pay more than the caller sent: the rest of the router balance is not theirs
+            if (amount0Used > p.amount0Desired) revert InvalidAmounts();
             if (p.token0 != address(0)) {
                 poolManager.sync(p.token0);
                 IERC20(p.token0).safeTransfer(address(poolManager), amount0Used);
@@ -356,6 +370,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         // Settle token1 if we owe
         if (delta1 < 0) {
             amount1Used = uint256(int256(-delta1));
+            if (amount1Used > p.amount1Desired) revert InvalidAmounts();
             if (p.token1 != address(0)) {
                 poolManager.sync(p.token1);
                 IERC20(p.token1).safeTransfer(address(poolManager), amount1Used);
@@ -363,14 +378,6 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
             } else {
                 poolManager.settle{value: amount1Used}();
             }
-        }
-
-        // Refund unused tokens
-        if (p.amount0Desired > amount0Used && p.token0 != address(0)) {
-            IERC20(p.token0).safeTransfer(p.recipient, p.amount0Desired - amount0Used);
-        }
-        if (p.amount1Desired > amount1Used && p.token1 != address(0)) {
-            IERC20(p.token1).safeTransfer(p.recipient, p.amount1Desired - amount1Used);
         }
 
         return abi.encode(liquidity, amount0Used, amount1Used);
@@ -459,6 +466,16 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         }
 
         return abi.encode(amount0, amount1);
+    }
+
+    /// @dev Sends `amount` of `token` (address(0) = native) back to the caller.
+    function _refund(address token, uint256 amount) private {
+        if (amount == 0) return;
+        if (token == address(0)) {
+            Address.sendValue(payable(msg.sender), amount);
+        } else {
+            IERC20(token).safeTransfer(msg.sender, amount);
+        }
     }
 
     /// @dev Every router position is owned by this contract in the PoolManager, so v4 keys

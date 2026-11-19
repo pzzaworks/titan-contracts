@@ -92,6 +92,7 @@ contract Vault is Ownable, ReentrancyGuard {
     error DebtTooLow();
     error NoPosition();
     error InvalidPrice();
+    error InvalidAddress();
 
     // ============ Constructor ============
 
@@ -108,6 +109,9 @@ contract Vault is Ownable, ReentrancyGuard {
         uint256 _initialPrice,
         address _owner
     ) Ownable(_owner) {
+        if (_titan == address(0) || _tusd == address(0)) revert InvalidAddress();
+        // Every collateral valuation divides by the price, so zero would brick the vault
+        if (_initialPrice == 0) revert InvalidPrice();
         titan = IERC20(_titan);
         tusd = TitanUSD(_tusd);
         titanPrice = _initialPrice;
@@ -336,6 +340,10 @@ contract Vault is Ownable, ReentrancyGuard {
 
         Position storage pos = positions[user];
         uint256 actualDebtToRepay = debtToRepay > pos.debt ? pos.debt : debtToRepay;
+        // Same rule as repay: a position is either closed or keeps at least MIN_DEBT, so a partial
+        // liquidation cannot leave dust debt too small for anyone to bother liquidating.
+        uint256 remainingDebt = pos.debt - actualDebtToRepay;
+        if (remainingDebt > 0 && remainingDebt < MIN_DEBT) revert DebtTooLow();
 
         // Calculate collateral to seize (debt value + liquidation bonus)
         // collateralToSeize = (debtToRepay * (1 + bonus)) / titanPrice

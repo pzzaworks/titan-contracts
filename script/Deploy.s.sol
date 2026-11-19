@@ -85,9 +85,14 @@ contract Deploy is Script {
         earn = new Earn(address(titanToken), STAKING_REWARD_RATE, deployer);
         console.log("Earn deployed at:", address(earn));
 
-        // 3. Deploy Governor
+        // 3. Deploy StakedTitan (sTitan) first: governance votes with it
+        sTitan = new StakedTitan(address(titanToken), STITAN_REWARD_RATE, deployer);
+        console.log("StakedTitan (sTitan) deployed at:", address(sTitan));
+
+        // 4. Deploy Governor. Voting power is sTITAN (auto-delegated on deposit), as documented in
+        // the README and used by DeployNewGovernor; plain TITAN holders are never auto-delegated.
         governor = new Governor(
-            address(titanToken),
+            address(sTitan),
             PROPOSAL_THRESHOLD,
             VOTING_DELAY,
             VOTING_PERIOD,
@@ -95,10 +100,6 @@ contract Deploy is Script {
             QUORUM_PERCENTAGE
         );
         console.log("Governor deployed at:", address(governor));
-
-        // 4. Deploy StakedTitan (sTitan)
-        sTitan = new StakedTitan(address(titanToken), STITAN_REWARD_RATE, deployer);
-        console.log("StakedTitan (sTitan) deployed at:", address(sTitan));
 
         // 5. Deploy Faucet
         faucet = new Faucet(address(titanToken), FAUCET_DRIP_AMOUNT, FAUCET_COOLDOWN, deployer);

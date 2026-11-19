@@ -395,4 +395,39 @@ contract VaultTest is Test {
         assertEq(vault.totalCollateral(), 3500 * 1e18);
         assertEq(vault.totalDebt(), 150 * 1e18);
     }
+
+    // ============ Input and dust guards ============
+
+    function test_Constructor_RevertsOnZeroPrice() public {
+        vm.expectRevert(Vault.InvalidPrice.selector);
+        new Vault(address(titan), address(tusd), 0, owner);
+    }
+
+    function test_Constructor_RevertsOnZeroAddresses() public {
+        vm.expectRevert(Vault.InvalidAddress.selector);
+        new Vault(address(0), address(tusd), INITIAL_PRICE, owner);
+        vm.expectRevert(Vault.InvalidAddress.selector);
+        new Vault(address(titan), address(0), INITIAL_PRICE, owner);
+    }
+
+    function test_Liquidate_RevertsWhenItWouldLeaveDustDebt() public {
+        vm.prank(alice);
+        vault.depositAndBorrow(1500 * 1e18, 100 * 1e18);
+        vault.setPrice(7000000);
+
+        vm.prank(alice);
+        tusd.transfer(liquidator, 100 * 1e18);
+        vm.startPrank(liquidator);
+        tusd.approve(address(vault), type(uint256).max);
+
+        // 0.5 tUSD would be left: below MIN_DEBT
+        vm.expectRevert(Vault.DebtTooLow.selector);
+        vault.liquidate(alice, 99.5 * 1e18);
+
+        // Closing the position completely is fine
+        vault.liquidate(alice, 100 * 1e18);
+        vm.stopPrank();
+        (, uint256 debt,,,) = vault.getPosition(alice);
+        assertEq(debt, 0);
+    }
 }

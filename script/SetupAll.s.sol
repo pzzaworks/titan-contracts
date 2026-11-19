@@ -132,8 +132,9 @@ contract SetupAll is Script {
         sTitan = new StakedTitan(address(titanToken), STITAN_REWARD_RATE, deployer);
         console.log("StakedTitan:", address(sTitan));
 
+        // Voting power is sTITAN (auto-delegated on deposit), as in the README and DeployNewGovernor
         governor = new Governor(
-            address(titanToken),
+            address(sTitan),
             PROPOSAL_THRESHOLD,
             VOTING_DELAY,
             VOTING_PERIOD,
