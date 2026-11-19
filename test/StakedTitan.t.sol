@@ -212,6 +212,38 @@ contract StakedTitanTest is Test {
         assertTrue(titanReceived > 1000 * 10 ** 18, "Should receive rewards");
     }
 
+    function test_Deposit_AfterRewardsFundedBeforeAnyStake_IsNotDiluted() public {
+        // Mirrors Deploy.s.sol: the reward pool is funded before anyone stakes.
+        vm.prank(rewardDistributor);
+        sTitan.depositRewards(5_000 * 10 ** 18);
+
+        vm.prank(user1);
+        uint256 shares = sTitan.deposit(1000 * 10 ** 18);
+        assertEq(shares, 1000 * 10 ** 18, "First depositor must mint 1:1");
+
+        vm.prank(user1);
+        uint256 titanReceived = sTitan.withdraw(shares);
+        assertEq(titanReceived, 1000 * 10 ** 18, "First depositor must get the full deposit back");
+        assertEq(sTitan.availableRewards(), 5_000 * 10 ** 18, "Reward pool stays intact");
+    }
+
+    function test_Deposit_AfterAllStakersExit_IsNotDiluted() public {
+        vm.prank(rewardDistributor);
+        sTitan.depositRewards(5_000 * 10 ** 18);
+
+        vm.prank(user1);
+        sTitan.deposit(1000 * 10 ** 18);
+        vm.warp(block.timestamp + 30 days);
+        vm.prank(user1);
+        sTitan.withdrawAll();
+
+        vm.prank(user2);
+        uint256 shares = sTitan.deposit(1000 * 10 ** 18);
+        vm.prank(user2);
+        uint256 titanReceived = sTitan.withdraw(shares);
+        assertApproxEqAbs(titanReceived, 1000 * 10 ** 18, 1e10, "Later depositor must get the deposit back");
+    }
+
     function test_Withdraw_RevertsIfZero() public {
         vm.prank(user1);
         sTitan.deposit(1000 * 10 ** 18);

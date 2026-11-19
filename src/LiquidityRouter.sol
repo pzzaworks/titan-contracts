@@ -71,6 +71,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
 
     struct CallbackData {
         uint8 action;
+        address positionOwner; // Position owner; also the v4 position salt (see _positionSalt)
         bytes params;
     }
 
@@ -166,6 +167,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         // Encode callback data
         bytes memory data = abi.encode(CallbackData({
             action: ACTION_ADD_LIQUIDITY,
+            positionOwner: params.recipient,
             params: abi.encode(params)
         }));
 
@@ -213,6 +215,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         // Encode callback data
         bytes memory data = abi.encode(CallbackData({
             action: ACTION_REMOVE_LIQUIDITY,
+            positionOwner: msg.sender,
             params: abi.encode(params)
         }));
 
@@ -255,6 +258,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         // Encode callback data
         bytes memory data = abi.encode(CallbackData({
             action: ACTION_COLLECT_FEES,
+            positionOwner: msg.sender,
             params: abi.encode(params)
         }));
 
@@ -280,17 +284,17 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         CallbackData memory cbData = abi.decode(data, (CallbackData));
 
         if (cbData.action == ACTION_ADD_LIQUIDITY) {
-            return _handleAddLiquidity(cbData.params);
+            return _handleAddLiquidity(cbData.params, cbData.positionOwner);
         } else if (cbData.action == ACTION_REMOVE_LIQUIDITY) {
-            return _handleRemoveLiquidity(cbData.params);
+            return _handleRemoveLiquidity(cbData.params, cbData.positionOwner);
         } else if (cbData.action == ACTION_COLLECT_FEES) {
-            return _handleCollectFees(cbData.params);
+            return _handleCollectFees(cbData.params, cbData.positionOwner);
         }
 
         return "";
     }
 
-    function _handleAddLiquidity(bytes memory params) internal returns (bytes memory) {
+    function _handleAddLiquidity(bytes memory params, address positionOwner) internal returns (bytes memory) {
         AddLiquidityParams memory p = abi.decode(params, (AddLiquidityParams));
 
         IPoolManager.PoolKey memory key = IPoolManager.PoolKey({
@@ -325,7 +329,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
             tickLower: p.tickLower,
             tickUpper: p.tickUpper,
             liquidityDelta: int256(uint256(liquidity)),
-            salt: bytes32(0)
+            salt: _positionSalt(positionOwner)
         });
 
         (int256 callerDelta, ) = poolManager.modifyLiquidity(key, modifyParams, "");
@@ -372,7 +376,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         return abi.encode(liquidity, amount0Used, amount1Used);
     }
 
-    function _handleRemoveLiquidity(bytes memory params) internal returns (bytes memory) {
+    function _handleRemoveLiquidity(bytes memory params, address positionOwner) internal returns (bytes memory) {
         RemoveLiquidityParams memory p = abi.decode(params, (RemoveLiquidityParams));
 
         IPoolManager.PoolKey memory key = IPoolManager.PoolKey({
@@ -387,7 +391,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
             tickLower: p.tickLower,
             tickUpper: p.tickUpper,
             liquidityDelta: -int256(uint256(p.liquidity)),
-            salt: bytes32(0)
+            salt: _positionSalt(positionOwner)
         });
 
         (int256 callerDelta, ) = poolManager.modifyLiquidity(key, modifyParams, "");
@@ -414,7 +418,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         return abi.encode(amount0, amount1);
     }
 
-    function _handleCollectFees(bytes memory params) internal returns (bytes memory) {
+    function _handleCollectFees(bytes memory params, address positionOwner) internal returns (bytes memory) {
         CollectFeesParams memory p = abi.decode(params, (CollectFeesParams));
 
         IPoolManager.PoolKey memory key = IPoolManager.PoolKey({
@@ -430,7 +434,7 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
             tickLower: p.tickLower,
             tickUpper: p.tickUpper,
             liquidityDelta: 0,
-            salt: bytes32(0)
+            salt: _positionSalt(positionOwner)
         });
 
         (int256 callerDelta, ) = poolManager.modifyLiquidity(key, modifyParams, "");
@@ -455,6 +459,13 @@ contract LiquidityRouter is Ownable, ReentrancyGuard {
         }
 
         return abi.encode(amount0, amount1);
+    }
+
+    /// @dev Every router position is owned by this contract in the PoolManager, so v4 keys
+    /// positions by salt. A per-user salt keeps each user's liquidity and fee growth in a
+    /// separate v4 position; a shared salt would pay all users' fees to whoever calls first.
+    function _positionSalt(address positionOwner) internal pure returns (bytes32) {
+        return bytes32(uint256(uint160(positionOwner)));
     }
 
     function _getPoolId(

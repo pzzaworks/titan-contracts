@@ -112,7 +112,9 @@ contract StakedTitan is ERC20, ERC20Permit, ERC20Votes, Ownable, ReentrancyGuard
         uint256 timeElapsed = block.timestamp - lastRewardTime;
         if (timeElapsed == 0) return;
 
-        uint256 currentTotal = totalTitanAccrued > 0 ? totalTitanAccrued : titan.balanceOf(address(this));
+        // Only staker-owned TITAN backs shares. Falling back to the token balance when nothing is
+        // accrued would count the unearned reward pool as backing and dilute the first depositor.
+        uint256 currentTotal = totalTitanAccrued;
         uint256 newRewards = (currentTotal * rewardRate * timeElapsed) / 1e18;
 
         uint256 actualBalance = titan.balanceOf(address(this));
@@ -138,7 +140,9 @@ contract StakedTitan is ERC20, ERC20Permit, ERC20Votes, Ownable, ReentrancyGuard
     function exchangeRate() public view returns (uint256) {
         uint256 supply = totalSupply() + VIRTUAL_OFFSET;
 
-        uint256 currentTotal = totalTitanAccrued > 0 ? totalTitanAccrued : titan.balanceOf(address(this));
+        // Only staker-owned TITAN backs shares. Falling back to the token balance when nothing is
+        // accrued would count the unearned reward pool as backing and dilute the first depositor.
+        uint256 currentTotal = totalTitanAccrued;
         uint256 timeElapsed = block.timestamp - lastRewardTime;
         uint256 pendingRewards = (currentTotal * rewardRate * timeElapsed) / 1e18;
 
@@ -156,7 +160,9 @@ contract StakedTitan is ERC20, ERC20Permit, ERC20Votes, Ownable, ReentrancyGuard
      * @notice Get the total TITAN backing all sTITAN
      */
     function totalTitan() external view returns (uint256) {
-        uint256 currentTotal = totalTitanAccrued > 0 ? totalTitanAccrued : titan.balanceOf(address(this));
+        // Only staker-owned TITAN backs shares. Falling back to the token balance when nothing is
+        // accrued would count the unearned reward pool as backing and dilute the first depositor.
+        uint256 currentTotal = totalTitanAccrued;
         uint256 timeElapsed = block.timestamp - lastRewardTime;
         uint256 pendingRewards = (currentTotal * rewardRate * timeElapsed) / 1e18;
 
@@ -308,8 +314,7 @@ contract StakedTitan is ERC20, ERC20Permit, ERC20Votes, Ownable, ReentrancyGuard
      */
     function availableRewards() external view returns (uint256) {
         uint256 balance = titan.balanceOf(address(this));
-        uint256 owed = totalTitanAccrued > 0 ? totalTitanAccrued : 0;
-        return balance > owed ? balance - owed : 0;
+        return balance > totalTitanAccrued ? balance - totalTitanAccrued : 0;
     }
 
     /**
