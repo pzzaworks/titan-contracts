@@ -14,13 +14,13 @@ contract DeployVault is Script {
         address deployer = vm.addr(pk);
 
         // Read TITAN token address from deployments
-        address titanToken = 0xbA6720e72f929318E66AcED4389889640Aee0F6e; // Sepolia TITAN
+        address titan = 0xC673006330aF18FEaa6eb5c190a9Be74865b0F34; // Sepolia TITAN
 
         console.log("========================================");
         console.log("       DEPLOYING VAULT SYSTEM");
         console.log("========================================");
         console.log("Deployer:", deployer);
-        console.log("TITAN Token:", titanToken);
+        console.log("TITAN Token:", titan);
 
         vm.startBroadcast(pk);
 
@@ -30,7 +30,7 @@ contract DeployVault is Script {
 
         // 2. Deploy Vault
         Vault vault = new Vault(
-            titanToken,
+            titan,
             address(tusd),
             INITIAL_TITAN_PRICE,
             deployer

@@ -29,9 +29,9 @@ interface IWETH {
 }
 
 contract AddLiquiditySimple is Script {
-    address constant LIQUIDITY_ROUTER = 0x11450A1214D485072c1DC0aA82E2547D1ba8040d;
+    address constant LIQUIDITY_ROUTER = 0x92BCC26C5b6f3124ab034fDC7D19bB9895061725;
     address constant WETH = 0x7b79995e5f793A07Bc00c21412e50Ecae098E7f9;
-    address constant TITAN = 0xbA6720e72f929318E66AcED4389889640Aee0F6e;
+    address constant TITAN = 0xC673006330aF18FEaa6eb5c190a9Be74865b0F34;
 
     uint24 constant POOL_FEE = 3000;
     int24 constant TICK_SPACING = 60;
@@ -50,8 +50,11 @@ contract AddLiquiditySimple is Script {
         console.log("Token0:", token0);
         console.log("Token1:", token1);
 
-        uint256 ethAmount = 2 ether;
-        uint256 titanAmount = 200000 ether;
+        // The pool opened at 10,000 TITAN per WETH; both sides are added at that price.
+        // Half of the WETH is already in the wallet from the setup script.
+        uint256 wrapAmount = 0.5 ether;
+        uint256 ethAmount = 1 ether;
+        uint256 titanAmount = 10_000 ether;
 
         // If WETH is token0, amount0 = ethAmount, amount1 = titanAmount
         uint256 amount0 = (token0 == WETH) ? ethAmount : titanAmount;
@@ -64,7 +67,7 @@ contract AddLiquiditySimple is Script {
 
         // Wrap ETH to WETH
         console.log("Wrapping ETH...");
-        IWETH(WETH).deposit{value: ethAmount}();
+        IWETH(WETH).deposit{value: wrapAmount}();
 
         // Approve LiquidityRouter
         console.log("Approving tokens...");
