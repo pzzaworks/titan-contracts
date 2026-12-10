@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://titandefi.org"><img src="https://img.shields.io/badge/app-titandefi.org-blue" alt="Live App" /></a>
+  <a href="https://titandefi.org"><img src="https://img.shields.io/badge/app-titandefi.org-243025" alt="Live App" /></a>
   <a href="https://book.getfoundry.sh/"><img src="https://img.shields.io/badge/Foundry-1C1C1C?logo=ethereum&logoColor=white" alt="Foundry" /></a>
   <a href="https://soliditylang.org/"><img src="https://img.shields.io/badge/Solidity-363636?logo=solidity&logoColor=white" alt="Solidity" /></a>
   <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT" /></a>
