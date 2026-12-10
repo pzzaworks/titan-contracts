@@ -112,6 +112,11 @@ contract SetupAll is Script {
         // ========== PHASE 4: Add Initial Liquidity ==========
         _addLiquidity(deployer, currency0, currency1);
 
+        // ========== PHASE 5: Hand Earn to the timelocked Governor ==========
+        // Reward rate, pause and excess-reward withdrawals then need a governance proposal.
+        earn.transferOwnership(address(governor));
+        console.log("Earn owner: Governor");
+
         vm.stopBroadcast();
 
         // ========== Write Deployment Info ==========

@@ -12,6 +12,9 @@ contract DeployVault is Script {
     function run() external {
         uint256 pk = vm.envUint("PRIVATE_KEY");
         address deployer = vm.addr(pk);
+        // The timelocked Governor that will own the Vault and tUSD after setup
+        address governor = vm.envAddress("GOVERNOR_ADDRESS");
+        if (governor.code.length == 0) revert("GOVERNOR_ADDRESS is not a contract");
 
         // Read TITAN token address from deployments
         address titan = 0xC673006330aF18FEaa6eb5c190a9Be74865b0F34; // Sepolia TITAN
@@ -40,6 +43,12 @@ contract DeployVault is Script {
         // 3. Authorize Vault to mint tUSD
         tusd.setMinter(address(vault), true);
         console.log("Vault authorized as minter");
+
+        // 4. Hand both to the Governor: price updates and minter changes then need a
+        // governance proposal, so no single key can reprice positions or mint tUSD.
+        vault.transferOwnership(governor);
+        tusd.transferOwnership(governor);
+        console.log("Vault and tUSD owner: Governor", governor);
 
         vm.stopBroadcast();
 

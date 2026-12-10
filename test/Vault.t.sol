@@ -336,6 +336,38 @@ contract VaultTest is Test {
         vault.setPrice(0);
     }
 
+    function test_SetPrice_AllowsHalfAndDouble() public {
+        vault.setPrice(INITIAL_PRICE / 2);
+        assertEq(vault.titanPrice(), INITIAL_PRICE / 2);
+        vault.setPrice(INITIAL_PRICE);
+        assertEq(vault.titanPrice(), INITIAL_PRICE);
+    }
+
+    function test_SetPrice_RevertBelowHalf() public {
+        uint256 newPrice = INITIAL_PRICE / 2 - 1;
+        vm.expectRevert(abi.encodeWithSelector(Vault.PriceChangeTooLarge.selector, INITIAL_PRICE, newPrice));
+        vault.setPrice(newPrice);
+    }
+
+    function test_SetPrice_RevertAboveDouble() public {
+        uint256 newPrice = INITIAL_PRICE * 2 + 1;
+        vm.expectRevert(abi.encodeWithSelector(Vault.PriceChangeTooLarge.selector, INITIAL_PRICE, newPrice));
+        vault.setPrice(newPrice);
+    }
+
+    function test_SetPrice_RevertHugeValueWithoutOverflow() public {
+        vm.expectRevert(abi.encodeWithSelector(Vault.PriceChangeTooLarge.selector, INITIAL_PRICE, type(uint256).max));
+        vault.setPrice(type(uint256).max);
+    }
+
+    function testFuzz_SetPrice_StaysInBounds(uint256 newPrice) public {
+        newPrice = bound(newPrice, 1, type(uint128).max);
+        bool inBounds = newPrice >= INITIAL_PRICE / 2 && newPrice <= INITIAL_PRICE * 2;
+        if (!inBounds) vm.expectRevert();
+        vault.setPrice(newPrice);
+        assertEq(vault.titanPrice(), inBounds ? newPrice : INITIAL_PRICE);
+    }
+
     function test_SetPrice_RevertNotOwner() public {
         vm.prank(alice);
         vm.expectRevert();

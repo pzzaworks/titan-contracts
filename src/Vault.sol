@@ -52,6 +52,12 @@ contract Vault is Ownable, ReentrancyGuard {
     /// @notice Minimum debt amount to prevent dust
     uint256 public constant MIN_DEBT = 1 * 1e18; // 1 tUSD minimum
 
+    /// @notice Lowest a single price update may go, as a share of the current price (50%)
+    uint256 public constant MIN_PRICE_CHANGE_BPS = 5000;
+
+    /// @notice Highest a single price update may go, as a share of the current price (200%)
+    uint256 public constant MAX_PRICE_CHANGE_BPS = 20000;
+
     // ============ Position Storage ============
 
     struct Position {
@@ -93,6 +99,7 @@ contract Vault is Ownable, ReentrancyGuard {
     error NoPosition();
     error InvalidPrice();
     error InvalidAddress();
+    error PriceChangeTooLarge(uint256 oldPrice, uint256 newPrice);
 
     // ============ Constructor ============
 
@@ -373,12 +380,20 @@ contract Vault is Ownable, ReentrancyGuard {
     // ============ Admin Functions ============
 
     /**
-     * @notice Update TITAN price (for testnet - would use oracle in production)
+     * @notice Update TITAN price (testnet stand-in for an oracle)
+     * @dev One update may move the price to between 50% and 200% of the current price, so a
+     *      single call can never collapse every position or freeze liquidations. In deployments
+     *      the owner is the timelocked Governor, so each update is a governance proposal.
      * @param newPrice New price (8 decimals)
      */
     function setPrice(uint256 newPrice) external onlyOwner {
         if (newPrice == 0) revert InvalidPrice();
         uint256 oldPrice = titanPrice;
+        // Bounds are computed from the stored price, so an extreme newPrice cannot overflow
+        // and always hits the custom error instead of a panic.
+        uint256 lowest = (oldPrice * MIN_PRICE_CHANGE_BPS) / BASIS_POINTS;
+        uint256 highest = (oldPrice * MAX_PRICE_CHANGE_BPS) / BASIS_POINTS;
+        if (newPrice < lowest || newPrice > highest) revert PriceChangeTooLarge(oldPrice, newPrice);
         titanPrice = newPrice;
         emit PriceUpdated(oldPrice, newPrice);
     }

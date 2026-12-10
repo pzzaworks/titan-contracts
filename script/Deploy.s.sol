@@ -116,6 +116,11 @@ contract Deploy is Script {
         sTitan.depositRewards(STITAN_INITIAL_REWARDS);
         console.log("Funded sTitan with:", STITAN_INITIAL_REWARDS / 1e18, "TITAN rewards");
 
+        // 7. Hand Earn to the timelocked Governor: reward rate, pause and excess-reward
+        // withdrawals then need a governance proposal instead of a single key.
+        earn.transferOwnership(address(governor));
+        console.log("Earn owner: Governor");
+
         vm.stopBroadcast();
 
         // Log summary

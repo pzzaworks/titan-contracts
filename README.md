@@ -25,6 +25,10 @@
 - **SwapRouter** - Uniswap V4 swap integration
 - **LiquidityRouter** - Uniswap V4 liquidity management
 
+### Admin controls
+
+The deploy scripts hand Earn, Vault and TitanUSD to the timelocked Governor, so the reward rate, the TITAN price and tUSD minters change only through a passed proposal. The Vault price is a testnet stand-in for an oracle, and one update can move it to between 50% and 200% of the current price. For the contracts already on Sepolia, `script/TransferToGovernance.s.sol` does the handover; the deployed Vault predates the price bound, which applies from the next Vault deployment.
+
 ## Requirements
 
 - [Foundry](https://book.getfoundry.sh/getting-started/installation)
