@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/pzzaworks/titan-app/main/public/titan-app.png" alt="Titan" width="200" />
+  <img src="https://raw.githubusercontent.com/pzzaworks/titan-app/main/public/titan-logo.svg" alt="Titan" width="80" />
 </p>
 
 <p align="center">
