@@ -1,9 +1,15 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/pzzaworks/titan-app/main/public/titan-logo.svg" alt="Titan" width="80" />
+  <img src="https://raw.githubusercontent.com/pzzaworks/titan-app/main/public/titan-logo.svg" alt="Titan DeFi" width="80" />
+</p>
+
+<h1 align="center">Titan DeFi</h1>
+
+<p align="center">
+  Smart contracts for the Titan DeFi protocol with Uniswap V4 integration.
 </p>
 
 <p align="center">
-  Smart contracts for Titan DeFi protocol with Uniswap V4 integration.
+  <strong>Sepolia testnet demo, contracts unaudited.</strong>
 </p>
 
 <p align="center">
