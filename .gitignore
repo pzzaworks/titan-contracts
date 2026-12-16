@@ -1,5 +1,4 @@
-# Dependencies
-lib/
+# Dependencies (lib/ holds git submodules managed by forge install)
 node_modules/
 
 # Build

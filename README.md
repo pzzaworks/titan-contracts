@@ -74,13 +74,12 @@ The compiler is pinned to solc 0.8.28 with `via_ir` and the optimizer enabled in
 ## Installation
 
 ```bash
-git clone https://github.com/pzzaworks/titan-contracts.git
+git clone --recurse-submodules https://github.com/pzzaworks/titan-contracts.git
 cd titan-contracts
-forge install
 npm install   # optional: solhint and prettier
 ```
 
-Dependencies are installed into `lib/` and pinned in [`foundry.lock`](foundry.lock): forge-std v1.15.0 and OpenZeppelin Contracts v5.6.1.
+Dependencies are git submodules in `lib/`, pinned in [`.gitmodules`](.gitmodules) and [`foundry.lock`](foundry.lock): forge-std v1.15.0 and OpenZeppelin Contracts v5.6.1. If you cloned without `--recurse-submodules`, run `forge install` (or `git submodule update --init --recursive`) to fetch them.
 
 ## Build and test
 
