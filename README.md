@@ -117,6 +117,8 @@ cp .env.example .env
 | `SECOND_VOTER_PRIVATE_KEY` | Governance test scripts that vote from a second wallet |
 | `ETHERSCAN_API_KEY` | Contract verification |
 
+[`foundry.toml`](foundry.toml) maps both to a `sepolia` alias, so `--rpc-url sepolia` and `--verify` work once `.env` is loaded.
+
 Deploy the core protocol to Sepolia:
 
 ```bash

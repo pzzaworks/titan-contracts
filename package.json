@@ -1,7 +1,7 @@
 {
   "name": "titan-contracts",
   "version": "1.0.0",
-  "description": "Smart contracts for Titan - a DeFi super app on Base Sepolia testnet.",
+  "description": "Solidity smart contracts for Titan DeFi, an experimental DeFi app on the Ethereum Sepolia testnet.",
   "main": "index.js",
   "directories": {
     "lib": "lib",
@@ -17,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "devDependencies": {
     "prettier": "^3.8.1",
     "prettier-plugin-solidity": "^2.2.1",
