@@ -117,7 +117,7 @@ cp .env.example .env
 | `SECOND_VOTER_PRIVATE_KEY` | Governance test scripts that vote from a second wallet |
 | `ETHERSCAN_API_KEY` | Contract verification |
 
-[`foundry.toml`](foundry.toml) maps both to a `sepolia` alias, so `--rpc-url sepolia` and `--verify` work once `.env` is loaded.
+[`foundry.toml`](foundry.toml) maps `SEPOLIA_RPC_URL` and `ETHERSCAN_API_KEY` to a `sepolia` alias, so `--rpc-url sepolia` and `--verify` work once `.env` is loaded.
 
 Deploy the core protocol to Sepolia:
 
@@ -133,6 +133,17 @@ Then deploy the lending system, which hands Vault and TitanUSD to the Governor:
 ```bash
 GOVERNOR_ADDRESS=0x... forge script script/DeployVault.s.sol --rpc-url $SEPOLIA_RPC_URL --broadcast
 ```
+
+### Local Sepolia fork
+
+To try a full deployment without spending Sepolia ETH, run it against a local Anvil fork of Ethereum Sepolia. The [`Makefile`](Makefile) reads `SEPOLIA_RPC_URL` from `.env`:
+
+```bash
+make fork           # Anvil fork of Sepolia on 127.0.0.1:8645, chain ID 31337
+make deploy-local   # in a second terminal
+```
+
+`make deploy-local` runs [`script/DeployLocal.s.sol`](script/DeployLocal.s.sol): the `SetupAll` flow plus TitanUSD and the Vault against the new TITAN token, with the same Governor handover as `DeployVault`. It broadcasts from Anvil's first prefunded dev account, so no real key is needed, refuses to run on any chain other than the local fork, and writes every address, including `titanUsd` and `vault`, to `deployments-dev.json`. The fork uses its own port so it does not collide with other nodes on the default 8545. `make help` lists the other targets (`build`, `test`, `clean`, `install`).
 
 `script/` also contains maintenance scripts for the live Sepolia deployment (pool liquidity, governance proposals and votes, reward rates). Read a script before running it; several of them use hardcoded Sepolia addresses.
 

@@ -1,27 +1,39 @@
 .PHONY: fork deploy-local test build clean install help
 
+# Load SEPOLIA_RPC_URL and the other settings from .env when it exists
+-include .env
+export SEPOLIA_RPC_URL
+
+# Local Anvil fork on its own port, so it never collides with another project's node
+# on the default 8545. The chain ID differs from Sepolia (11155111) so local
+# transactions can never be replayed there; DeployLocal checks it.
+LOCAL_PORT := 8645
+LOCAL_RPC_URL := http://127.0.0.1:$(LOCAL_PORT)
+LOCAL_CHAIN_ID := 31337
+
 # Default target
 help:
 	@echo "Titan Contracts - Available Commands:"
 	@echo ""
-	@echo "  make fork          - Start Anvil with Base mainnet fork"
-	@echo "  make deploy-local  - Deploy all contracts to local fork"
+	@echo "  make fork          - Start Anvil with an Ethereum Sepolia fork (needs SEPOLIA_RPC_URL)"
+	@echo "  make deploy-local  - Deploy all contracts to the local fork"
 	@echo "  make test          - Run all tests"
 	@echo "  make build         - Build all contracts"
 	@echo "  make clean         - Clean build artifacts"
 	@echo "  make install       - Install dependencies"
 	@echo ""
 
-# Start Anvil with Base mainnet fork
+# Start Anvil with an Ethereum Sepolia fork. The URL is passed through the
+# environment so a keyed RPC URL is not echoed to the terminal.
 fork:
-	@echo "Starting Anvil with Base mainnet fork..."
-	anvil --fork-url https://mainnet.base.org --chain-id 8453 --block-time 2
+	@test -n "$$SEPOLIA_RPC_URL" || { echo "SEPOLIA_RPC_URL is not set; copy .env.example to .env"; exit 1; }
+	@echo "Starting Anvil with an Ethereum Sepolia fork on port $(LOCAL_PORT), chain ID $(LOCAL_CHAIN_ID)..."
+	anvil --fork-url "$$SEPOLIA_RPC_URL" --port $(LOCAL_PORT) --chain-id $(LOCAL_CHAIN_ID) --block-time 2
 
-# Deploy contracts to local fork
+# Deploy all contracts to the local fork started by `make fork`
 deploy-local:
-	@echo "Deploying contracts to local fork..."
-	@mkdir -p deployments
-	forge script script/DeployLocal.s.sol:DeployLocal --rpc-url http://127.0.0.1:8545 --broadcast -vvv
+	@echo "Deploying contracts to the local fork..."
+	forge script script/DeployLocal.s.sol:DeployLocal --rpc-url $(LOCAL_RPC_URL) --broadcast -vvv
 
 # Run tests
 test:

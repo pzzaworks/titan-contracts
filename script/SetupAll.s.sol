@@ -84,12 +84,19 @@ contract SetupAll is Script {
     uint24 public constant POOL_FEE = 3000; // 0.3%
     int24 public constant TICK_SPACING = 60;
 
+    // Local deployment record (gitignored)
+    string public constant DEPLOYMENT_FILE = "deployments-dev.json";
+
     // sqrtPriceX96 for 1 TITAN = 0.0001 ETH
     uint160 public constant SQRT_PRICE_TITAN_IS_0 = 792281625142643375935439503;
     uint160 public constant SQRT_PRICE_WETH_IS_0 = 7922816251426433759354395033600;
 
-    function run() external {
-        uint256 deployerPrivateKey = vm.envUint("PRIVATE_KEY");
+    function run() external virtual {
+        _setup(vm.envUint("PRIVATE_KEY"));
+    }
+
+    /// @dev Full setup flow, shared with DeployLocal, which runs it with an Anvil dev account.
+    function _setup(uint256 deployerPrivateKey) internal {
         address deployer = vm.addr(deployerPrivateKey);
 
         console.log("========================================");
@@ -276,7 +283,7 @@ contract SetupAll is Script {
             )
         );
 
-        vm.writeFile("deployments-dev.json", json);
+        vm.writeFile(DEPLOYMENT_FILE, json);
     }
 
     function _printSummary(address currency0, address currency1) internal view {
@@ -298,7 +305,7 @@ contract SetupAll is Script {
         console.log("\n--- Balances ---");
         console.log("Faucet TITAN:", IERC20Ext(address(titanToken)).balanceOf(address(faucet)) / 1e18);
         console.log("Earn TITAN:", IERC20Ext(address(titanToken)).balanceOf(address(earn)) / 1e18);
-        console.log("\nDeployment info written to: deployments-dev.json");
+        console.log("\nDeployment info written to:", DEPLOYMENT_FILE);
         console.log("========================================\n");
     }
 }
