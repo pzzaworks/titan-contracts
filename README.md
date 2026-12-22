@@ -12,6 +12,9 @@
   <strong>Sepolia testnet demo, contracts unaudited. Test tokens only, no real funds.</strong>
 </p>
 
+> [!WARNING]
+> Titan now lives only at [titan.pzza.works](https://titan.pzza.works). The old domain, `titandefi.org`, is being retired and anyone can buy it once its registration runs out. Never connect a wallet there.
+
 <p align="center">
   <a href="https://titan.pzza.works"><img src="https://img.shields.io/badge/app-titan.pzza.works-243025" alt="Live App" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/pzzaworks/titan-contracts" alt="License: MIT" /></a>
