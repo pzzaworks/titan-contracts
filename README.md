@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://titandefi.org"><img src="https://img.shields.io/badge/app-titandefi.org-243025" alt="Live App" /></a>
+  <a href="https://titan.pzza.works"><img src="https://img.shields.io/badge/app-titan.pzza.works-243025" alt="Live App" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/pzzaworks/titan-contracts" alt="License: MIT" /></a>
   <a href="https://github.com/pzzaworks/titan-contracts/discussions"><img src="https://img.shields.io/github/discussions/pzzaworks/titan-contracts" alt="GitHub Discussions" /></a>
   <a href="https://book.getfoundry.sh/"><img src="https://img.shields.io/badge/Foundry-1C1C1C?logo=ethereum&logoColor=white" alt="Foundry" /></a>
@@ -26,7 +26,7 @@ Titan DeFi is an experimental DeFi app on the Ethereum Sepolia testnet. This rep
 
 | Repository | Description |
 | --- | --- |
-| [titan-app](https://github.com/pzzaworks/titan-app) | Next.js web app, live at [titandefi.org](https://titandefi.org) |
+| [titan-app](https://github.com/pzzaworks/titan-app) | Next.js web app, live at [titan.pzza.works](https://titan.pzza.works) |
 | [titan-contracts](https://github.com/pzzaworks/titan-contracts) (this repo) | Solidity contracts (Foundry) |
 
 ## Contracts
